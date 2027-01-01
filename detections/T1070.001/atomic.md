@@ -10,9 +10,5 @@ Invoke-AtomicTest T1070.001 -TestNumbers 1          # wevtutil cl / Clear-EventL
 Invoke-AtomicTest T1070.001 -TestNumbers 1 -Cleanup
 ```
 
-**Test used:** T1070.001-1 (record exact command). Two detections should fire:
-- **100251** — Sysmon EID 1 on `wevtutil.exe cl` / `Clear-EventLog`.
-- **100252** — Security **EventID 1102** (the audit log was cleared) — higher fidelity.
-**Detonation timestamp:** `____`.
-**Note:** because this clears logs, screenshot the Wazuh alert immediately (the alert is already in
-the SIEM, not on the host) and revert.
+**Run record (27 Aug 2026):** `wevtutil.exe cl Security` was used instead of the atomic test. Two runs, each firing
+100252 and 100251: 16:28:39 / 16:28:40 and 16:31:55 / 16:31:56 (UTC+2). Start times were not logged.

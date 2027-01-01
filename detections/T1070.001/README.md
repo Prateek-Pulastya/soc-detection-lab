@@ -5,18 +5,14 @@
 **Sigma:** [`../../sigma/T1070.001_clear_event_logs.yml`](../../sigma/T1070.001_clear_event_logs.yml)
 
 ## 1. Detonate
-See [atomic.md](atomic.md). **Clears logs — screenshot the Wazuh alert fast, then revert.**
+See [atomic.md](atomic.md). Command given: `wevtutil.exe cl Security`, run directly instead of the atomic test.
+**It clears the log, so save the Wazuh alert first and then revert the VM.**
 
 ## 2. Observe
-- **Sysmon EID 1** → `wevtutil.exe` with `cl` (or `Clear-EventLog`).
-- **Security EID 1102** → "the audit log was cleared" (fires 100252 — the high-fidelity one).
-
 | Field | Value observed |
 |-------|----------------|
-| `win.eventdata.image` / `commandLine` | `____` |
-| `win.system.eventID` | `____` (expect 1102 for the Security event) |
-
-> **TODO:** `![alert 1102](screenshots/01-alert-1102.png)`
+| `win.eventdata.image` / `commandLine` | not captured; the command given was `wevtutil.exe cl Security` |
+| `win.system.eventID` | `1102` for rule 100252 (the rule matches only this ID) and `1` for rule 100251 |
 
 ## 3. Author
 Two detections: the process invocation (100251) and the authoritative 1102 audit event (100252).
@@ -26,15 +22,27 @@ Two detections: the process invocation (100251) and the authoritative 1102 audit
   (process vector; 1102 is Security-channel, native rule only).
 
 ## 5. Validate
-Re-detonate → confirm **100251 and/or 100252** fire.
-> **TP:** ⬜ · **Latency:** `____ s`
+Both rules fired at level 12, twice, on 27 Aug 2026 (UTC+2):
+
+| Run | 100252 (Security 1102) | 100251 (Sysmon EID 1) |
+|-----|------------------------|-----------------------|
+| 1 | 16:28:39 | 16:28:40 |
+| 2 | 16:31:55 | 16:31:56 |
+
+![Alerts for rules 100251 and 100252](screenshots/alert.png)
+
+**TP:** ✅ · **Latency:** not measured, because start times were not logged.
 
 ## 6. Tune
-Rare in normal ops → low FP. If a maintenance job clears logs, allowlist that specific host only.
-**FP profile:** `____`
+Clearing the Security log is rare in normal work, so every alert deserves a look. If a maintenance job does it,
+allow only that host.
+
+**FP profile:** low, expected only from maintenance. No benign test was recorded.
 
 ## 7. Map
 Tagged `attack.t1070.001`. Score in the Navigator layer.
 
 ### Evidence checklist
-- [ ] 1102 alert screenshot  - [ ] Alert 100251/100252 screenshot  - [ ] Latency  - [ ] Note: log-clear captured in SIEM despite local wipe (that's the point)
+- [x] Alert 100251 and 100252 screenshot  - [x] FP note  - [ ] EID 1 field values  - [ ] Latency
+
+The alerts stayed in the SIEM after the local log was wiped, which is why logs are forwarded.

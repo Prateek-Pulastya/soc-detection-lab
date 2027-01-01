@@ -5,7 +5,7 @@
 **Analyst:** Prateek Pulastya
 **SIEM:** Wazuh 4.14.7 (single-node, Docker)
 **Endpoint:** Windows 10 Enterprise, Sysmon-instrumented (agent `Victim`, 192.168.198.130)
-**Emulation tool:** Atomic Red Team (Invoke-AtomicRedTeam)
+**Emulation:** Atomic Red Team (Invoke-AtomicRedTeam) and manual commands
 **Framework:** MITRE ATT&CK (Enterprise)
 **Repository:** https://github.com/Prateek-Pulastya/soc-detection-lab
 
@@ -15,14 +15,14 @@
 
 DetectForge stands up a minimal but real Security Operations Center — a Wazuh SIEM with a
 Sysmon-instrumented Windows endpoint — and puts it through a full detection-engineering loop:
-each ATT&CK technique is detonated with Atomic Red Team, its telemetry observed, a detection
-authored in Sigma and deployed to Wazuh, validated against the live attack, tuned for false
-positives, and mapped back to ATT&CK.
+each ATT&CK technique is run with Atomic Red Team or a manual command, its telemetry observed, a detection
+authored in Sigma and deployed to Wazuh, checked against the live attack, given a false-positive
+profile, and mapped back to ATT&CK.
 
-**Ten techniques across six tactics were emulated. Seven produced a detection that fired on live
-detonation. Three are documented gaps** — rules are authored and deployed, but the technique
-could not be exercised in the lab (Windows LSASS/ASR protection, target-process protection, and a
-Windows RDP-listener limitation, respectively). An LLM-based triage layer was built on top of the
+**Ten techniques across seven tactics were emulated. Seven produced a detection that fired on live
+detonation. Three are documented gaps** — rules are authored and deployed, but no
+matching event reached Wazuh. For the LSASS dump, the likely cause is a Sysmon configuration that does
+not record process access; process injection was denied; and the Remote Desktop listener did not start. An LLM-based triage layer was built on top of the
 detections, together with a script to score it. That evaluation has not been run yet, so this
 report makes no claim about its accuracy.
 
@@ -49,14 +49,14 @@ flowchart LR
 ```
 
 **Per-technique loop.**
-1. **Detonate** — `Invoke-AtomicTest <Txxxx>` on the victim (snapshot taken first; NAT
+1. **Detonate** — an atomic test, or a manual command where the test was missing or blocked (snapshot taken first; NAT
    disconnected for isolation except where a download/exfil test required egress).
 2. **Observe** — identify the Sysmon Event ID(s) / Windows Security event(s) the technique
    produced, and the exact field values.
 3. **Author** — write a Sigma rule on the *behaviour*, not the atomic's IOC.
 4. **Deploy** — translate to a native Wazuh XML rule (`local_rules.xml`, rule range 100200–100299).
 5. **Validate** — re-detonate; confirm the rule fires; capture evidence.
-6. **Tune** — run benign activity; document the false-positive profile.
+6. **Tune** — document the expected false-positive profile. No separate benign test run was recorded.
 7. **Map** — tag the ATT&CK technique/tactic; add to the Navigator coverage layer.
 
 **Figure 2 — The detection-engineering loop (run for every technique).**
@@ -89,8 +89,8 @@ A GitHub Actions `sigma check` job gates rule syntax.
 | T1059.001 | PowerShell (encoded / cradle) | Execution | Sysmon EID 1 | 100201 | ✅ Detected (lvl 12) |
 | T1547.001 | Registry Run Key | Persistence | Sysmon EID 13 | 100211 | ✅ Detected — chained on built-in 92302 |
 | T1053.005 | Scheduled Task | Persistence | Sysmon EID 1 | 100221 | ✅ Detected (lvl 10) |
-| T1003.001 | LSASS memory dump | Credential Access | Sysmon EID 10 | 100231 | ❌ Gap — LSASS/ASR protection |
-| T1055 | Process Injection | Defense Evasion | Sysmon EID 8 | 100241 | ❌ Gap — injection blocked |
+| T1003.001 | LSASS memory dump | Credential Access | Sysmon EID 10 | 100231 | ❌ Gap — no EID 10 event |
+| T1055 | Process Injection | Defense Evasion | Sysmon EID 8 | 100241 | ❌ Gap — injection denied |
 | T1070.001 | Clear Event Logs | Defense Evasion | Sysmon EID 1 + 1102 | 100251/2 | ✅ Detected (lvl 12) |
 | T1136.001 | Create Local Account | Persistence | Sysmon EID 1 + 4720 | 100261/2 | ✅ Detected (lvl 10) |
 | T1105 | Ingress Tool Transfer | Command & Control | Sysmon EID 1 | 100271 | ✅ Detected (lvl 10) |
@@ -105,8 +105,9 @@ A GitHub Actions `sigma check` job gates rule syntax.
 
 **T1059.001 — PowerShell encoded command / download cradle (marquee of the detected set).**
 Rule 100201 keys on `powershell.exe`/`pwsh.exe` with an encoding or in-memory-download indicator
-in the command line. Validated against two different shapes (`-EncodedCommand` and a
-`Net.WebClient().DownloadString` cradle) — both fired, proving behaviour-based detection.
+in the command line. The `-EncodedCommand` form fired it twice. An earlier version of this report said a
+`Net.WebClient().DownloadString` cradle had fired it too; no saved alert confirms that, so that form still
+needs a test.
 
 **T1547.001 — Registry Run Key (a key lesson).** Wazuh's *built-in* ruleset already detects and
 ATT&CK-maps the Run key (rule 92302), and the engine emits one alert per event, so an
@@ -131,18 +132,18 @@ full severity as designed.
 
 ## 5. Documented gaps
 
-These three techniques have authored, deployed rules but could not be exercised. Each is a
-legitimate, explained miss:
+These three techniques have authored, deployed rules, but no matching event reached Wazuh. The rules are
+therefore untested:
 
-| Technique | Rule | Root cause |
-|-----------|------|-----------|
-| **T1003.001** LSASS dump | 100231 | Windows LSASS protection (RunAsPPL) and the "Block credential stealing from lsass.exe" ASR rule blocked the dumper *before* it could open a memory-read handle, so **no Sysmon EID 10 was generated**. The detection design is correct; the telemetry never occurred. |
-| **T1055** Process Injection | 100241 | Every CreateRemoteThread atomic failed at `VirtualAllocEx: Access is denied` — the target processes were protected — so **no Sysmon EID 8** was produced. |
+| Technique | Rule | What happened |
+|-----------|------|---------------|
+| **T1003.001** LSASS dump | 100231 | The comsvcs test finished with exit code 0, but **no Sysmon EID 10 reached Wazuh**. Likely cause: the public version of the SwiftOnSecurity configuration used here has ProcessAccess (EID 10) switched off, so the rule could not fire. Windows LSASS protection may also have played a part. An earlier version of this report named LSASS protection as the cause; that was not verified. |
+| **T1055** Process Injection | 100241 | Both CreateRemoteThread tests (9 and 10) failed at `VirtualAllocEx: Access is denied`, and the Mimikatz test (2) failed on a path error, so **no remote thread and no EID 8** occurred. |
 | **T1021.001** Remote Desktop | 100281 | The RDP listener would not bind on the Windows 10 Evaluation VM (client error 0x204), so no RemoteInteractive (LogonType 10) logon was ever generated. |
 
-**Remediation:** re-run T1003.001 / T1055 on a VM with LSASS protection and ASR relaxed (or an
-EDR-off gold image), and T1021.001 on a host whose RDP listener binds, then validate the existing
-rules against the resulting telemetry.
+**Next steps:** check the active Sysmon configuration, turn on EID 10 for `lsass.exe` and repeat T1003.001;
+repeat T1055 against a process started by the same user; and run T1021.001 on a host whose RDP listener
+binds. Then check the existing rules against the resulting events.
 
 ---
 
@@ -187,14 +188,14 @@ Human-in-the-loop is enforced throughout — output is an analyst draft, never a
 
 ## 8. Key findings
 
-1. **Behaviour beats IOC.** Rules keyed on technique behaviour survived varied detonations;
-   filename-matching would not have.
+1. **Behaviour beats IOC.** The rules look for what a technique does, not for a file name. Most still need
+   a second variant of the attack to prove that.
 2. **The shipped ruleset matters.** Wazuh's built-ins already covered some techniques; the mature
    move is to extend them (rule chaining) rather than duplicate or fight them.
 3. **Wazuh is not Sigma-native — bridge it deliberately.** Sigma stays the portable source of
    truth; the conversion + native-XML translation is documented, not hidden.
-4. **Explain the misses.** Three gaps with named root causes are stronger evidence of engineering
-   maturity than a suspicious perfect score.
+4. **Check the log source first.** A rule cannot fire on an event that Sysmon is not set to record. The
+   LSASS gap was first blamed on Windows; the configuration is the likelier cause.
 
 ---
 
@@ -202,7 +203,7 @@ Human-in-the-loop is enforced throughout — output is an analyst draft, never a
 
 | Priority | Recommendation |
 |----------|----------------|
-| High | Close the 3 gaps on a permissive image (relax LSASS/ASR; a host with a working RDP listener). |
+| High | Turn on Sysmon EID 10 and repeat the LSASS test; then close the injection and RDP gaps. |
 | High | Add a longer benign-activity baseline and expand per-rule allowlists before any production use. |
 | Medium | Extend coverage to a Linux endpoint (auditd / Sysmon-for-Linux). |
 | Medium | Automate the detonate→validate loop in CI as a detection regression test. |

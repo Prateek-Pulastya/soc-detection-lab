@@ -15,8 +15,7 @@ Invoke-AtomicTest T1021.001 -TestNumbers 1 -GetPrereqs
 Invoke-AtomicTest T1021.001 -TestNumbers 1
 ```
 
-**What to capture:** Security **EventID 4624** with `LogonType 10` (RemoteInteractive) → rule
-100281. Record the source IP + account.
-**Detonation timestamp:** `____`.
-**Note:** RDP alone isn't malicious — this is a context/hunting rule. Value = flag RDP from an
-*unexpected* source; note the source IP in the incident writeup.
+**Run record (23 and 27 Aug 2026):** the connection failed with `0x204` on both days. The service was running and
+`fDenyTSConnections` was `0`, but nothing listened on port 3389. No logon event was created.
+
+**Still to do:** repeat on a Windows machine where the listener starts.

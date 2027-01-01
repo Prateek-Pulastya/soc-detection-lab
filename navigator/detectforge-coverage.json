@@ -9,7 +9,7 @@
     { "techniqueID": "T1059.001", "score": 100, "comment": "DETECTED — PowerShell cradle; Wazuh rule 100201 (lvl 12)." },
     { "techniqueID": "T1547.001", "score": 100, "comment": "DETECTED — Registry Run Key; rule 100211 chained on built-in 92302 (EID 13)." },
     { "techniqueID": "T1053.005", "score": 100, "comment": "DETECTED — Scheduled Task; rule 100221 (EID 1)." },
-    { "techniqueID": "T1003.001", "score": 50, "comment": "GAP — LSASS dump blocked by Windows LSASS protection/ASR; no EID 10. Rule 100231 authored." },
+    { "techniqueID": "T1003.001", "score": 50, "comment": "GAP — no EID 10 reached Wazuh; Sysmon configuration is the likely cause. Rule 100231 untested." },
     { "techniqueID": "T1055",     "score": 50, "comment": "GAP — CreateRemoteThread injection blocked (VirtualAllocEx denied); no EID 8. Rule 100241 authored." },
     { "techniqueID": "T1070.001", "score": 100, "comment": "DETECTED — Clear Event Logs; rules 100251/100252 (EID 1 + 1102)." },
     { "techniqueID": "T1136.001", "score": 100, "comment": "DETECTED — Create Local Account; rules 100261/100262 (EID 1 + 4720)." },

@@ -17,10 +17,8 @@ Invoke-AtomicTest T1059.001 -TestNumbers 1
 Invoke-AtomicTest T1059.001 -TestNumbers 1 -Cleanup
 ```
 
-**Test used:** T1059.001-1 (record the exact test name/number you ran and its CommandLine here).
+**Run record (23 Aug 2026):** test 1 (Mimikatz) failed with "Access is denied". The detection was tested
+with `powershell.exe -EncodedCommand RwBlAHQALQBEAGEAdABlAA==` (`Get-Date`) instead. Alerts: 16:54:52 and
+16:58:44 (UTC+2). Start time was not logged.
 
-**Detonation timestamp:** `____` (for latency measurement vs the Wazuh alert timestamp).
-
-**Varied re-detonation (proves behaviour-not-IOC):** run a *different* T1059.001 test number
-(e.g. an `-EncodedCommand` variant) and confirm rule 100201 still fires. Note which:
-`Invoke-AtomicTest T1059.001 -TestNumbers <n>`
+**Still to do:** run a second form, such as a download cradle, and save the alert.

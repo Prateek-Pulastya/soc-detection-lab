@@ -4,18 +4,22 @@
 **Wazuh rule:** 100241 · **Sigma:** [`../../sigma/T1055_process_injection.yml`](../../sigma/T1055_process_injection.yml)
 
 ## 1. Detonate
-See [atomic.md](atomic.md). Pick a CreateRemoteThread-based test. **May drop tooling — revert after.**
+See [atomic.md](atomic.md). Three tests were tried on 27 Aug 2026 with Defender real-time protection off:
+
+| Test | Result |
+|------|--------|
+| 9, CreateRemoteThread (Go) | `VirtualAllocEx` on PID 7276: "Access is denied" |
+| 10, CreateRemoteThread natively (Go) | `VirtualAllocEx` on PID 11204: "Access is denied" |
+| 2, LSASS via Mimikatz | exit code 1, "The filename, directory name, or volume label syntax is incorrect" |
 
 ## 2. Observe
-**Sysmon EID 8** → note `SourceImage` (injector) and `TargetImage` (host being injected).
-
 | Field | Value observed |
 |-------|----------------|
-| `win.eventdata.sourceImage` | `____` |
-| `win.eventdata.targetImage` | `____` (expect svchost/explorer/notepad…) |
-| `win.eventdata.startModule` / `startFunction` | `____` |
+| `win.eventdata.sourceImage` | no event in Wazuh |
+| `win.eventdata.targetImage` | no event in Wazuh |
+| `win.eventdata.startModule` / `startFunction` | no event in Wazuh |
 
-> **TODO:** `![EID8 event](screenshots/01-sysmon-eid8.png)`
+All three tests failed before a remote thread was created, so there was nothing for Sysmon to record as EID 8.
 
 ## 3. Author
 Keys on a **remote thread created in a common host process**, excluding system SourceImages.
@@ -25,15 +29,17 @@ CreateRemoteThread across process boundaries is inherently suspicious.
 - **Native Wazuh:** rule 100241. - **Sigma → OpenSearch:** [queries/opensearch.txt](queries/opensearch.txt).
 
 ## 5. Validate
-Re-detonate → confirm **100241** fires.
-> **TODO:** `![alert](screenshots/02-alert-100241.png)` · **TP:** ⬜ · **Latency:** `____ s`
+**Not exercised.** Rule **100241** never fired, because no injection succeeded. The rule is untested.
+
+**TP:** ❌ · **Latency:** does not apply.
 
 ## 6. Tune
-Benign — some legit software injects. If a signed injector fires, add it to `filter_benign`
-(SourceImage allowlist) and note it. **FP profile:** `____`
+Some legitimate software also injects threads. Check the source process, and add signed tools to `filter_benign`.
+
+**FP profile:** expected from some security tools. Not tested.
 
 ## 7. Map
 Tagged `attack.t1055`. Score in the Navigator layer.
 
 ### Evidence checklist
-- [ ] EID 8 screenshot  - [ ] Alert 100241 screenshot  - [ ] Benign no-fire / FP note  - [ ] Latency  - [ ] Second injection target still detected
+- [ ] EID 8 event  - [ ] Alert 100241  - [x] FP note  - [x] Reason for the gap

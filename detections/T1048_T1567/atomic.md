@@ -15,11 +15,7 @@ Invoke-AtomicTest T1567 -ShowDetailsBrief
 Invoke-AtomicTest T1567 -TestNumbers 1
 ```
 
-**What to capture:** Sysmon **EID 3** (network connection) from a script/LOLBin (powershell,
-nslookup, curl, certutil) to an **external** IP → rule 100291. If the destination is internal,
-100292 tunes it down.
-**Detonation timestamp:** `____`.
-**Honesty note:** this is the hardest to detect cleanly — network egress rarely *proves* exfil.
-If your rule can't separate this from normal traffic without heavy tuning, that's a legitimate
-**documented miss** in RESULTS.md (worth more than a fake 10/10). Say what you'd add (volume
-baselining, destination reputation, DLP).
+**Run record (23 Aug 2026):** a direct PowerShell connection to `8.8.8.8:443` was used instead of the atomic tests.
+Alerts on that day at 17:12:14 and 17:16:56 (UTC+2). Start times were not logged.
+
+**Still to do:** run a test that really sends data, for example over DNS.

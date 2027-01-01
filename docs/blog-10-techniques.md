@@ -3,15 +3,15 @@
 Offensive portfolios prove you can *do* the attack. Detection-engineering roles screen for the
 opposite: can you *catch* it? So I built **DetectForge** — a small but real SOC — and put myself
 through the loop: detonate an ATT&CK technique, watch the telemetry, write a detection, deploy it,
-prove it fires on a live attack, tune the false positives, map it to ATT&CK. Ten techniques,
-six tactics. **Seven fired on live detonation; three are honest, documented gaps.**
+prove it fires on a live attack, write its false-positive profile, map it to ATT&CK. Ten techniques,
+seven tactics. **Seven fired on live detonation; three are honest, documented gaps.**
 
 ## The stack (2 minutes)
 
 - **Wazuh** single-node SIEM (Docker) on an Ubuntu VM.
 - A **Sysmon-instrumented Windows 10** victim (SwiftOnSecurity config) forwarding the
   `Microsoft-Windows-Sysmon/Operational` channel via the Wazuh agent.
-- **Atomic Red Team** on the victim to generate real attack telemetry.
+- **Atomic Red Team** and manual commands on the victim to generate real attack telemetry.
 - Everything on an isolated host-only network; snapshot before every detonation.
 
 ## Sigma is the source of truth — but Wazuh isn't Sigma-native
@@ -25,9 +25,8 @@ my detections portable on a SIEM that isn't Sigma-native" — is the point, not 
 ## Detect the behaviour, not the IOC
 
 A rule that matches the atomic's exact filename catches nothing real. My PowerShell rule (T1059.001)
-keys on the *technique* — an encoded command or an in-memory download cradle — and I proved it by
-firing a **different** shape (a `Net.WebClient().DownloadString` cradle) at it. It still fired. That
-distinction is the whole skill.
+keys on the *technique* — an encoded command or an in-memory download cradle — and not on a file name.
+The encoded form fired it. I still need a saved alert for the download cradle form.
 
 ## The lesson I didn't expect: the shipped ruleset already covers things
 
@@ -47,12 +46,12 @@ and, where dual-use, given a documented false-positive tune-down.
 
 ## What didn't — and why (the honest part)
 
-- **T1003.001 LSASS dump (the marquee).** The detection is authored and correct (Sysmon EID 10 on a
-  memory-read handle to lsass). It never fired because Windows LSASS protection / ASR blocked the
-  dumper *before* it could open the handle — so the telemetry the rule needs was never generated.
-  A documented miss with a cause beats a suspicious 10/10.
-- **T1055 Process Injection.** Every CreateRemoteThread atomic failed on `VirtualAllocEx: access
-  denied` — the target processes were protected. Rule ready (EID 8); technique not exercised.
+- **T1003.001 LSASS dump (the marquee).** The rule needs Sysmon EID 10 (a memory-read handle
+  to lsass), and no such event reached Wazuh. I first blamed Windows LSASS protection. The likelier
+  cause is my own setup: the SwiftOnSecurity configuration has EID 10 switched off. I still have to
+  confirm that on the VM and repeat the test.
+- **T1055 Process Injection.** Both CreateRemoteThread tests failed on `VirtualAllocEx: access
+  denied`, and a third test failed on a path error. No injection happened, so the rule (EID 8) is untested.
 - **T1021.001 RDP.** The RDP listener wouldn't bind on the Win10 Eval VM (0x204), so no
   RemoteInteractive (LogonType 10) logon was ever produced. Rule ready; blocked by the lab host.
 

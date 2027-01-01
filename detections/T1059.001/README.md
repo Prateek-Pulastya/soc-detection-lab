@@ -8,21 +8,26 @@ The worked example / template. Every other technique repeats this loop.
 ---
 
 ## 1. Detonate
-See [atomic.md](atomic.md). `Invoke-AtomicTest T1059.001 -TestNumbers 1`.
+See [atomic.md](atomic.md). The first try, `Invoke-AtomicTest T1059.001 -TestNumbers 1` (Mimikatz), was
+stopped with "Access is denied". The detection was then tested with a harmless encoded command:
+
+```powershell
+$b = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('Get-Date'))
+powershell.exe -EncodedCommand $b
+```
 
 ## 2. Observe
-In the Wazuh dashboard, filter the agent → **Sysmon Event ID 1** → find `powershell.exe` with the
-suspicious `CommandLine` (encoded blob / `IEX` / `Net.WebClient` / `DownloadString`).
-
-Record the exact field values you saw (these are what the rule keys on):
+Values from the alert of 23 Aug 2026, 16:58:44 (lab time, UTC+2):
 
 | Field | Value observed |
 |-------|----------------|
-| `win.eventdata.image` | `____` |
-| `win.eventdata.commandLine` | `____` |
-| `win.eventdata.parentImage` | `____` |
+| `win.eventdata.image` | `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` |
+| `win.eventdata.commandLine` | `"C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe" -EncodedCommand RwBlAHQALQBEAGEAdABlAA==` |
+| `win.eventdata.parentImage` | not captured |
 
-> **TODO:** `![EID1 event](screenshots/01-sysmon-eid1.png)`
+The encoded text decodes to `Get-Date`.
+
+![Event details for the encoded command](screenshots/event-detail.png)
 
 ## 3. Author
 Sigma rule keys on the technique (encoded command **or** download cradle), not the atomic's
@@ -33,27 +38,19 @@ filename. Source of truth: `sigma/T1059.001_powershell_cradle.yml`.
 - **Sigma → OpenSearch:** see [queries/](queries/) for the `sigma-cli` command + query.
 
 ## 5. Validate
-Re-detonate → confirm alert **100201** fires with the matching CommandLine.
+Rule **100201** fired twice at level 12 on 23 Aug 2026: 16:54:52 and 16:58:44.
 
-> **TODO:** `![alert fired](screenshots/02-alert-100201.png)`
+![Alerts for rule 100201](screenshots/alert.png)
 
-**True positive:** ✅ / ⬜ · **Detection latency:** `____ s`
+**True positive:** ✅ · **Detection latency:** not measured, because start times were not logged.
 
 ## 6. Tune
-Run a *benign* encoded/download PowerShell and confirm the rule does **not** fire:
+**FP profile:** the test command is itself harmless, and the rule fired on it. So an encoded command alone
+does not prove an attack. Administration and automation scripts also encode arguments or download from
+internal addresses.
 
-```powershell
-# benign: legitimate DownloadString to an internal/known URL (adjust host)
-powershell -Command "IEX (New-Object Net.WebClient).DownloadString('http://192.168.157.1/benign.ps1')"
-# benign: base64-encoded but harmless command
-$b=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('Get-Date')); powershell -EncodedCommand $b
-```
-
-If it fires on benign → add the `filter_benign` block in the Sigma rule and the 100202 override
-in `local_rules.xml` (both stubbed). Document what you allowlisted:
-
-**FP profile:** `____` (e.g. "internal automation host X pulls signed scripts; allowlisted by
-ParentImage + URL prefix.")
+**Tuning:** the override for trusted callers (rule 100202, matched on `parentImage`) is still a commented-out
+stub, because this lab has no real automation tool to allow.
 
 ## 7. Map
 Tagged `attack.t1059.001`. Ensure T1059.001 is scored in
@@ -62,8 +59,8 @@ Tagged `attack.t1059.001`. Ensure T1059.001 is scored in
 ---
 
 ### Evidence checklist
-- [ ] Sysmon EID 1 screenshot
-- [ ] Alert 100201 screenshot (matching CommandLine)
-- [ ] Benign case screenshot (no fire) or FP note
-- [ ] Latency recorded
-- [ ] Varied re-detonation still detected (behaviour-not-IOC proof)
+- [x] Sysmon EID 1 details with matching CommandLine
+- [x] Alert 100201 screenshot
+- [x] FP note (the harmless command fires the rule)
+- [ ] Latency
+- [ ] Download cradle variant: no saved alert confirms that it fired this rule

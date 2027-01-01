@@ -12,9 +12,8 @@ Invoke-AtomicTest T1105 -TestNumbers 1              # certutil/bitsadmin/curl/Po
 Invoke-AtomicTest T1105 -TestNumbers 1 -Cleanup
 ```
 
-**Test used:** pick a download test (record which LOLBin + the CommandLine). Expected Sysmon
-**EID 1** (the downloader process) — rule 100271 keys on the command line. EID 3 (network) and
-EID 11 (file created) corroborate.
-**Detonation timestamp:** `____`.
-**Varied re-detonation:** run a second downloader variant (e.g. certutil then curl); confirm
-100271 still fires across tools.
+**Run record (23 Aug 2026):** `certutil.exe -urlcache` was blocked by Microsoft Defender ("Access is denied").
+`Invoke-WebRequest` in a new PowerShell process was given as the replacement; alert at 17:13:52 (UTC+2). Start time
+was not logged.
+
+**Still to do:** run a second downloader, such as `bitsadmin`, and save the event details.

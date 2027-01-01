@@ -4,19 +4,18 @@
 **Wazuh rule:** 100211 · **Sigma:** [`../../sigma/T1547.001_registry_run_key.yml`](../../sigma/T1547.001_registry_run_key.yml)
 
 ## 1. Detonate
-See [atomic.md](atomic.md). `Invoke-AtomicTest T1547.001 -TestNumbers 1`.
+See [atomic.md](atomic.md). `Invoke-AtomicTest T1547.001 -TestNumbers 1` ("Reg Key Run"), exit code 0.
 
 ## 2. Observe
-Filter the agent → **Sysmon EID 13** → find the `TargetObject` ending in a `...CurrentVersion\Run\`
-(or `RunOnce`) value.
+Values from the event of 27 Aug 2026, 16:53:21 (lab time, UTC+2). That run fired only Wazuh's built-in rule
+92302, which led to the fix under "Validate".
 
 | Field | Value observed |
 |-------|----------------|
-| `win.eventdata.targetObject` | `____` |
-| `win.eventdata.details` (value data) | `____` |
-| `win.eventdata.image` (who wrote it) | `____` |
-
-> **TODO:** `![EID13 event](screenshots/01-sysmon-eid13.png)`
+| `win.eventdata.targetObject` | `HKU\<user SID>\Software\Microsoft\Windows\CurrentVersion\Run\Atomic Red Team` |
+| `win.eventdata.details` (value data) | `C:\Path\AtomicRedTeam.exe` |
+| `win.eventdata.image` (who wrote it) | `C:\WINDOWS\system32\reg.exe` |
+| `win.system.eventID` | `13` (`SetValue`) |
 
 ## 3. Author
 Sigma keys on a write to any Run/RunOnce autostart location — not the payload path.
@@ -26,20 +25,23 @@ Sigma keys on a write to any Run/RunOnce autostart location — not the payload 
 - **Sigma → OpenSearch:** [queries/opensearch.txt](queries/opensearch.txt).
 
 ## 5. Validate
-Re-detonate → confirm **100211** fires with the matching TargetObject.
+The first version of 100211 stayed silent although its fields matched, because built-in rule 92302 handled the
+event. After chaining 100211 to it with `<if_sid>92302</if_sid>`, **100211** fired at level 10 on 27 Aug 2026,
+17:09:18.
 
-> **TODO:** `![alert](screenshots/02-alert-100211.png)` · **TP:** ⬜ · **Latency:** `____ s`
+![Alert 100211 (bottom row) next to the T1136.001 alerts](screenshots/alert.png)
+
+**TP:** ✅ · **Latency:** not measurable. In the 16:53 event the Windows clock was about one second ahead of the
+Wazuh timestamp, so the two clocks need syncing first.
 
 ## 6. Tune
-Benign case — install/launch a legit app that writes a Run key (or `reg add` a real path):
-```powershell
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v Benign /d "C:\Windows\System32\notepad.exe" /f
-```
-If it fires → add `filter_benign` (Image allowlist of signed installers) in the Sigma rule and note
-it. **FP profile:** `____`
+Installers and updaters also write Run keys, so this rule will fire on normal software. Before real use it needs
+an allowlist of trusted installers (`filter_benign` in the Sigma rule is a stub).
+
+**FP profile:** expected from installers and updaters. No benign test was recorded.
 
 ## 7. Map
 Tagged `attack.t1547.001`. Score it in [`navigator/detectforge-coverage.json`](../../navigator/detectforge-coverage.json).
 
 ### Evidence checklist
-- [ ] EID 13 screenshot  - [ ] Alert 100211 screenshot  - [ ] Benign no-fire / FP note  - [ ] Latency  - [ ] Varied re-detonation (RunOnce/HKLM) still detected
+- [x] EID 13 field values  - [x] Alert 100211 screenshot  - [x] FP note  - [ ] Benign test  - [ ] Latency (sync clocks first)  - [ ] RunOnce / HKLM variant

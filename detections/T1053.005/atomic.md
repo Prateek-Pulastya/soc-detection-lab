@@ -10,7 +10,7 @@ Invoke-AtomicTest T1053.005 -TestNumbers 1          # schtasks /create (or Regis
 Invoke-AtomicTest T1053.005 -TestNumbers 1 -Cleanup
 ```
 
-**Test used:** T1053.005-1 (record exact test + the schtasks CommandLine).
-**Detonation timestamp:** `____`.
-**Varied re-detonation:** try a PowerShell `Register-ScheduledTask` variant and confirm rule
-100221 still fires (proves it keys on the behaviour, not on `schtasks.exe` alone).
+**Run record (23 Aug 2026):** two alerts for rule 100221 at 17:08:14 (UTC+2). The command output, command line and
+start time were not saved.
+
+**Still to do:** run a `Register-ScheduledTask` variant and save the event details.

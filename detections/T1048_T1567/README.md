@@ -9,19 +9,19 @@
 > miss** — which is a more credible portfolio signal than a fake 10/10.
 
 ## 1. Detonate
-See [atomic.md](atomic.md). Needs egress — reconnect NAT for the test, then disconnect + revert.
+See [atomic.md](atomic.md). The detection was tested with a direct outbound connection from PowerShell. No data was
+sent, so this tests the network signal and not a real data theft:
+
+```powershell
+(New-Object System.Net.Sockets.TcpClient).Connect("8.8.8.8",443)
+```
 
 ## 2. Observe
-**Sysmon EID 3** → a script/LOLBin (`powershell`, `nslookup`, `curl`, `certutil`) with
-`Initiated=true` to an **external** `DestinationIp`. DNS-exfil variants show as **EID 22**.
-
 | Field | Value observed |
 |-------|----------------|
-| `win.eventdata.image` | `____` |
-| `win.eventdata.destinationIp` / `destinationPort` | `____` |
-| `win.eventdata.initiated` | `____` (expect true) |
-
-> **TODO:** `![EID3 event](screenshots/01-sysmon-eid3.png)`
+| `win.eventdata.image` | not captured; the command runs in `powershell.exe` |
+| `win.eventdata.destinationIp` / `destinationPort` | not captured; the command connects to `8.8.8.8` / `443` |
+| `win.eventdata.initiated` | `true` (the rule only matches this value) |
 
 ## 3. Author
 Heuristic: script/LOLBin initiating outbound to a non-private address (100291); internal
@@ -31,17 +31,26 @@ destinations tune down to 100292.
 - **Native Wazuh:** rules 100291 + 100292. - **Sigma → OpenSearch:** [queries/opensearch.txt](queries/opensearch.txt).
 
 ## 5. Validate
-Detonate → confirm **100291** fires on external egress.
-> **TP:** ⬜ / partial · **Latency:** `____ s`
+Rule **100291** fired seven times at level 6: twice on 23 Aug 2026 (17:12:14 and 17:16:56) and five times on
+27 Aug 2026 between 16:26:20 and 16:26:54 (UTC+2). None was lowered by 100292, so no destination was in its list of
+internal addresses.
+
+![Alerts for rule 100291](screenshots/alert.png)
+
+**TP:** ✅ for the outbound connection, **not** proof of data theft · **Latency:** not measured, because start times were not logged.
 
 ## 6. Tune
-**High FP** — scripts legitimately reach the internet. Treat as a lead, not a standalone alert.
-Record honestly what tuning it would take to be production-usable (volume baselining, destination
-reputation, DLP). **FP profile:** `____`
+**FP profile:** high. The five alerts on 27 Aug came while Atomic Red Team was downloading tools for another test
+(T1055), so they were probably normal downloads. The rule cannot tell those apart from data theft.
+
+**What it would take to use this for real:** a baseline of normal traffic volume, destination reputation and data
+loss prevention. Until then, treat an alert as a lead.
 
 ## 7. Map
 Tagged `attack.t1048` + `attack.t1567`. Score honestly in the Navigator layer (partial/yellow if
 it can't cleanly separate from benign).
 
 ### Evidence checklist
-- [ ] EID 3 (external) screenshot  - [ ] Alert 100291 screenshot  - [ ] FP reality documented  - [ ] Decision: detected vs documented-miss (say which, and why)
+- [x] Alert 100291 screenshot  - [x] FP reality documented  - [ ] EID 3 field values  - [ ] Latency
+
+**Decision: detected, as a weak signal.** The rule sees the connection, not the theft.

@@ -18,7 +18,7 @@ Event IDs rich enough for detections to fire:
 | 1  | Process creation (Image, CommandLine, Parent, Hashes) | T1059.001, T1053.005, T1070.001, T1136.001 |
 | 3  | Network connection | T1105, T1048/T1567 |
 | 8  | CreateRemoteThread | T1055 |
-| 10 | ProcessAccess (GrantedAccess to lsass.exe) | T1003.001 (marquee) |
+| 10 | ProcessAccess (GrantedAccess to lsass.exe). **Switched off in the public SwiftOnSecurity configuration; an include rule for `lsass.exe` must be added** | T1003.001 (marquee) |
 | 11 | FileCreate | T1105 |
 | 13 | Registry value set | T1547.001 |
 
