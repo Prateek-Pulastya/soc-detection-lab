@@ -29,7 +29,7 @@ The blue-team mirror of offensive work: I don't just run attacks — I catch the
 | Native Wazuh rules authored | 13 (10 techniques) |
 
 **Full write-up — SOC Detection Engineering Assessment: [PDF](docs/DetectForge-SOC-Report.pdf) · [Markdown](docs/SOC-Analysis-Report.md)** —
-methodology, per-technique results, documented gaps, FP analysis, AI-triage findings, and recommendations.
+methodology, per-technique results, documented gaps, FP analysis, the AI-triage design (not yet evaluated), and recommendations.
 
 ## Detections firing in the SIEM
 

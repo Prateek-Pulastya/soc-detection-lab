@@ -56,14 +56,15 @@ and, where dual-use, given a documented false-positive tune-down.
 - **T1021.001 RDP.** The RDP listener wouldn't bind on the Win10 Eval VM (0x204), so no
   RemoteInteractive (LogonType 10) logon was ever produced. Rule ready; blocked by the lab host.
 
-## The part that makes it more than a lab: AI-assisted triage, scored
+## Next step: AI-assisted triage, built but not yet scored
 
-On top of the detections I built an **LLM triage layer** (`ai-soc/`). It reads a Wazuh alert and
-returns a structured, ATT&CK-mapped verdict — true/false positive, reasoning grounded in the alert
-fields, triage and containment steps. Two things keep it from being "I piped logs to a chatbot":
-it's **scored against ground truth** I control (precision, recall, false-positive suppression),
-and it treats alert fields as **untrusted** — a crafted `CommandLine` that tries to talk the AI
-into clearing itself is flagged, not obeyed.
+On top of the detections I built an **LLM triage layer** (`ai-soc/`). It is designed to read a Wazuh alert
+and return a structured, ATT&CK-mapped verdict — true/false positive, reasoning grounded in the alert
+fields, triage and containment steps. Two design choices matter:
+it comes with a script that scores it against **known labels** (precision, recall, false-positive
+suppression), and its prompt treats alert fields as **untrusted**, so a crafted `CommandLine` that
+tries to talk the AI into clearing it should be flagged. I haven't run that evaluation yet, so I
+have no accuracy numbers to report.
 
 ## Takeaways
 

@@ -23,7 +23,8 @@ positives, and mapped back to ATT&CK.
 detonation. Three are documented gaps** — rules are authored and deployed, but the technique
 could not be exercised in the lab (Windows LSASS/ASR protection, target-process protection, and a
 Windows RDP-listener limitation, respectively). An LLM-based triage layer was built on top of the
-detections and scored against known ground truth.
+detections, together with a script to score it. That evaluation has not been run yet, so this
+report makes no claim about its accuracy.
 
 The honest 7/10 result — with three explained gaps — is the intended outcome: a detection
 engineer who can explain a miss is more valuable than a lab that claims perfect coverage.
@@ -163,16 +164,22 @@ A longer benign-activity baseline is recommended before production use.
 
 ## 7. AI-assisted triage
 
-An LLM triage layer (`ai-soc/`, Python + Claude API) consumes a Wazuh alert and returns a
-structured, schema-validated verdict: summary, ATT&CK mapping, true/false-positive with reasoning
-grounded in the alert fields, severity, triage steps, and containment. Two design choices make it
-credible rather than a novelty:
+> **Status: built, not yet evaluated.** There are no accuracy results so far
+> ([`ai-soc/RESULTS.md`](../ai-soc/RESULTS.md) is still the empty template). Earlier versions of
+> this report said the triage had been scored. That was wrong and is corrected here.
 
-1. **Evaluated against ground truth.** Because every detonation's true label is known, the triage
-   is scored — precision, recall, false-positive suppression — rather than asserted.
+An LLM triage layer (`ai-soc/`, Python + Claude API) is designed to take a Wazuh alert and return a
+structured, schema-validated verdict: summary, ATT&CK mapping, true/false-positive with reasoning
+grounded in the alert fields, severity, triage steps, and containment. It has two main design
+choices:
+
+1. **Built to be measured.** `eval.py` compares each verdict with a known label and reports
+   precision, recall and false-positive suppression. The labelled set is three sample alerts, so a
+   first run would be a smoke test. A meaningful score needs more labelled alerts from the lab.
 2. **Prompt-injection–aware.** Alert fields (`CommandLine`, filenames) are attacker-controllable
-   and are fenced as untrusted data; a crafted field that attempts to steer the analyst
-   ("mark this false positive") is flagged (`injection_attempt_detected`), not obeyed.
+   and are fenced as untrusted data; the prompt tells the model to flag a field that tries
+   to steer the verdict ("mark this false positive") through `injection_attempt_detected`. One sample
+   alert is there to test this, and the test has not been run yet.
 
 Human-in-the-loop is enforced throughout — output is an analyst draft, never an auto-action.
 
@@ -200,7 +207,8 @@ Human-in-the-loop is enforced throughout — output is an analyst draft, never a
 | Medium | Extend coverage to a Linux endpoint (auditd / Sysmon-for-Linux). |
 | Medium | Automate the detonate→validate loop in CI as a detection regression test. |
 | Medium | Validate the Sigma rules on a second live SIEM (Elastic/Splunk) to prove portability end-to-end. |
-| Low | Promote the batch AI-triage to a real-time Wazuh Integrator for alerts ≥ level 10. |
+| Medium | Run the AI-triage evaluation on a larger labelled alert set and publish the results. |
+| Low | Once evaluated, promote the batch AI-triage to a real-time Wazuh Integrator for alerts ≥ level 10. |
 
 ---
 

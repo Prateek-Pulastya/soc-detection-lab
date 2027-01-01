@@ -1,8 +1,10 @@
 # AI-assisted SOC triage
 
-An LLM triage layer **on top of** DetectForge's detections. Wazuh alerts go in; grounded,
-ATT&CK-mapped, analyst-grade triage comes out — auto-drafting the incident report, then
-**scored against ground truth** so the value is measured, not asserted.
+> **Status: built, not yet evaluated.** [RESULTS.md](RESULTS.md) is still the empty template, so
+> there are no accuracy numbers yet.
+
+An LLM triage layer **on top of** DetectForge's detections. It is designed to take a Wazuh alert,
+draft an ATT&CK-mapped triage for an analyst to review, and be **scored against known labels**.
 
 > **The AI does not author detections.** Sigma rules stay human-written — that's the
 > detection-engineering skill. The AI does the *analyst* job: read the alert, judge
@@ -13,10 +15,10 @@ ATT&CK-mapped, analyst-grade triage comes out — auto-drafting the incident rep
 1. **Grounded** — the model sees only the alert's actual fields and is told to reason from
    them, not invent lineage/hashes.
 2. **Structured** — output is a validated schema ([schema.py](schema.py)), not free text.
-3. **Evaluated** — [eval.py](eval.py) scores triage against known labels
+3. **Built to be measured** — [eval.py](eval.py) scores triage against known labels
    ([ground_truth.json](ground_truth.json)): precision, recall, FP-suppression, cost, latency.
 4. **Injection-aware** — alert fields (`CommandLine`, etc.) are attacker-controllable. The
-   system prompt fences them as untrusted data and the model flags manipulation attempts
+   system prompt fences them as untrusted data and tells the model to flag manipulation attempts
    (`injection_attempt_detected`). Same instinct as the ATSGuard project.
 5. **Human-in-the-loop** — every output says "AI draft — human review required." Nothing
    auto-remediates.
@@ -39,7 +41,7 @@ Against the live SIEM once Phase 0/2 is up:
 python analyze.py --from-wazuh --min-level 10 --limit 50
 ```
 
-## What the samples prove
+## What the samples are meant to test
 
 | Sample alert | Ground truth | What a good triage does |
 |--------------|--------------|-------------------------|
